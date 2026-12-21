@@ -194,6 +194,12 @@
     var cards = document.querySelectorAll('.tool-card');
     if (!chips.length || !cards.length) return;
     function apply(cat) {
+      if (cat !== 'all') {
+        var trimmed = document.querySelectorAll('.is-trimmed');
+        for (var t = 0; t < trimmed.length; t++) trimmed[t].classList.remove('is-trimmed');
+        var tb = document.querySelector('.trim-btn');
+        if (tb) tb.hidden = true;
+      }
       for (var i = 0; i < cards.length; i++) {
         var c = cards[i].getAttribute('data-category') || '';
         cards[i].classList.toggle('is-hidden', cat !== 'all' && c !== cat);
@@ -267,7 +273,35 @@
 
   /* ---------- تقليل النصوص: العنوان + سطور قليلة + «اقرأ المزيد» ---------- */
   function setupCompact() {
-    var KEEP = 2;
+    function trimGroup(box, max, label) {
+      if (!box) return;
+      var items = [].slice.call(box.children).filter(function (el) { return el.nodeType === 1; });
+      if (items.length <= max + 1) return;
+      var extra = items.slice(max);
+      extra.forEach(function (el) { el.classList.add('is-trimmed'); });
+      var open = false;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'read-more trim-btn';
+      function render() {
+        btn.textContent = open ? 'أقل' : label + ' (' + items.length + ')';
+        btn.classList.toggle('is-open', open);
+      }
+      btn.addEventListener('click', function () {
+        open = !open;
+        extra.forEach(function (el) { el.classList.toggle('is-trimmed', !open); });
+        render();
+      });
+      render();
+      box.insertAdjacentElement('afterend', btn);
+    }
+
+    /* 1) شبكات وقوائم طويلة: ستة عناصر ثم «عرض الكل» */
+    [].slice.call(document.querySelectorAll('.files')).forEach(function (b) { trimGroup(b, 4, 'عرض كل الملفات'); });
+    [].slice.call(document.querySelectorAll('.tools-grid')).forEach(function (b) { trimGroup(b, 6, 'عرض كل الأدوات'); });
+    [].slice.call(document.querySelectorAll('ul.plain, ol.steps')).forEach(function (b) { trimGroup(b, 5, 'عرض الكل'); });
+
+    /* 2) أقسام طويلة: نُبقي أول الكتل ثم «اقرأ المزيد» */
     var hosts = [];
     var own = document.querySelector('main section.section:not([hidden])');
     if (own) hosts.push(own.querySelector('.wrap') || own);
@@ -276,11 +310,23 @@
 
     hosts.forEach(function (host) {
       var kids = [].slice.call(host.children).filter(function (el) {
-        return el.nodeType === 1 && !el.classList.contains('section-head') && !el.classList.contains('tools-title') && !el.classList.contains('tools-intro');
+        return el.nodeType === 1 && !el.classList.contains('section-head') &&
+          !el.classList.contains('tools-title') && !el.classList.contains('tools-intro') &&
+          !el.classList.contains('trim-btn');
       });
-      if (kids.length <= KEEP) return;
+      var total = 0;
+      kids.forEach(function (el) { total += el.textContent.trim().length; });
+      if (total < 1100) return;
 
-      var rest = kids.slice(KEEP);
+      var running = 0, keep = 0;
+      for (var i = 0; i < kids.length; i++) {
+        if (keep > 0 && running + kids[i].textContent.trim().length > 700) break;
+        running += kids[i].textContent.trim().length;
+        keep++;
+      }
+      if (keep >= kids.length) return;
+
+      var rest = kids.slice(keep);
       var box = document.createElement('div');
       box.className = 'more-body';
       rest[0].parentNode.insertBefore(box, rest[0]);
