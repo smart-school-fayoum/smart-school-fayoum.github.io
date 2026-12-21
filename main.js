@@ -275,6 +275,7 @@
     });
     window.addEventListener('hashchange', function () { apply(location.hash, true); });
     apply(location.hash, false);
+    if (location.hash) setTimeout(function () { apply(location.hash, true); }, 60);
   }
 
   /* ---------- تقليل النصوص على الموبايل ---------- */
