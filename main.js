@@ -307,6 +307,17 @@
     if (/(index\.html)?$/.test(location.pathname)) location.replace(t);
   }
 
-  function boot() { hashRedirect(); setupClock(); setupCounter(); setupCalendar(); setupToolsFilter(); setupDrawer(); setupReadMore(); }
+  function subpageScroll() {
+    if (/index\.html$/.test(location.pathname) || /\/$/.test(location.pathname)) return;
+    var sec = document.querySelector('section.section');
+    var bar = document.getElementById('topSticky');
+    if (!sec) return;
+    setTimeout(function () {
+      var y = sec.getBoundingClientRect().top + window.pageYOffset - (bar ? bar.offsetHeight : 0) - 10;
+      window.scrollTo(0, Math.max(0, y));
+    }, 120);
+  }
+
+  function boot() { hashRedirect(); subpageScroll(); setupClock(); setupCounter(); setupCalendar(); setupToolsFilter(); setupDrawer(); setupReadMore(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
