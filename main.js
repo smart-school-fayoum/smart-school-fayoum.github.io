@@ -296,6 +296,25 @@
       box.insertAdjacentElement('afterend', btn);
     }
 
+    /* 0) فقرات طويلة: ثلاثة سطور ثم «اقرأ المزيد» */
+    [].slice.call(document.querySelectorAll('main p, .prose p, .block p')).forEach(function (p) {
+      if (p.closest('footer') || p.closest('figcaption') || p.closest('.note')) return;
+      if (p.classList.contains('dek') || p.classList.contains('tools-intro')) return;
+      if (p.textContent.trim().length < 200) return;
+      p.classList.add('is-clamped');
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'read-more p-more';
+      b.textContent = 'اقرأ المزيد';
+      b.addEventListener('click', function () {
+        var open = !p.classList.contains('is-clamped');
+        p.classList.toggle('is-clamped', !open);
+        b.classList.toggle('is-open', open);
+        b.textContent = open ? 'أقل' : 'اقرأ المزيد';
+      });
+      p.parentNode.insertBefore(b, p.nextSibling);
+    });
+
     /* 1) شبكات وقوائم طويلة: ستة عناصر ثم «عرض الكل» */
     [].slice.call(document.querySelectorAll('.files')).forEach(function (b) { trimGroup(b, 4, 'عرض كل الملفات'); });
     [].slice.call(document.querySelectorAll('.tools-grid')).forEach(function (b) { trimGroup(b, 6, 'عرض كل الأدوات'); });
@@ -305,8 +324,7 @@
     var hosts = [];
     var own = document.querySelector('main section.section:not([hidden])');
     if (own) hosts.push(own.querySelector('.wrap') || own);
-    var tools = document.querySelector('section.tools-section');
-    if (tools && !tools.closest('[hidden]')) hosts.push(tools);
+    /* أدوات الذكاء الاصطناعي تُقصّ شبكتها فقط، بلا طيّ للقسم */
 
     hosts.forEach(function (host) {
       var kids = [].slice.call(host.children).filter(function (el) {
