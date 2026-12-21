@@ -235,84 +235,70 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !drawer.hidden) shut(); });
   }
 
-  /* ---------- عرض قسم واحد + التنقل ---------- */
-  function setupRouter() {
-    var DEFAULT_ID = 'about';
-    var ids = ['about', 'elements', 'program', 'files', 'forms'];
-    var sections = ids.map(function (id) { return document.getElementById(id); }).filter(Boolean);
-    var film = document.querySelector('.film');
-    var sticky = document.getElementById('topSticky');
-    var links = [].slice.call(document.querySelectorAll('.nav-drawer nav a, .sticky-nav a'));
+  /* ---------- تنقل الصفحات ---------- */
+  var PAGE_OF = {
+    '#about': 'about.html', '#elements': 'elements.html', '#program': 'program.html',
+    '#files': 'files.html', '#forms': 'forms.html', '#ai': 'ai.html'
+  };
 
-    function apply(hash, scroll) {
-      var id = String(hash || '').replace('#', '');
-      var single = ids.indexOf(id) >= 0 ? id : DEFAULT_ID;
-      sections.forEach(function (sec) { sec.hidden = sec.id !== single; });
-      if (film) film.hidden = false;
-      links.forEach(function (a) {
-        var href = a.getAttribute('href');
-        a.classList.toggle('is-active', href === '#' + single || (href === '#home' && single === DEFAULT_ID && !id));
-      });
-      if (scroll) {
-        var y = 0;
-        if (id && ids.indexOf(id) >= 0) {
-          var el = document.getElementById(single);
-          var bar = sticky ? sticky.offsetHeight : 0;
-          if (el) y = el.getBoundingClientRect().top + window.pageYOffset - bar - 10;
-        }
-        try { window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' }); }
-        catch (err) { window.scrollTo(0, Math.max(0, y)); }
-      }
-    }
-
-    function go(hash) {
-      if (location.hash === hash) apply(hash, true);
-      else location.hash = hash;
-    }
-
-    links.forEach(function (a) {
-      var href = a.getAttribute('href') || '';
-      if (href.charAt(0) !== '#') return;
-      a.addEventListener('click', function (e) { e.preventDefault(); go(href); });
-    });
-    window.addEventListener('hashchange', function () { apply(location.hash, true); });
-    apply(location.hash, false);
-    if (location.hash) setTimeout(function () { apply(location.hash, true); }, 80);
+  function hashRedirect() {
+    var page = location.pathname.split('/').pop() || 'index.html';
+    var isHome = page === '' || page === 'index.html';
+    if (!location.hash) return;
+    if (isHome) return;
+    var target = PAGE_OF[location.hash.toLowerCase()];
+    if (target && target !== page) location.replace(target);
   }
 
-  /* ---------- تقليل النصوص في كل الصفحات ---------- */
-  function setupCompact() {
-    var LONG = 150;
-    [].slice.call(document.querySelectorAll('main p, .prose p, .block p')).forEach(function (p) {
-      if (p.closest('footer')) return;
-      if (p.classList.contains('dek')) return;
-      if (p.textContent.trim().length < LONG) return;
-      p.classList.add('is-clamped');
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'read-more';
-      b.textContent = 'اقرأ المزيد';
-      b.addEventListener('click', function () {
-        p.classList.toggle('is-clamped');
-        b.textContent = p.classList.contains('is-clamped') ? 'اقرأ المزيد' : 'أقل';
-      });
-      p.parentNode.insertBefore(b, p.nextSibling);
-    });
+  function subpageScroll() {
+    var page = location.pathname.split('/').pop() || 'index.html';
+    if (page === '' || page === 'index.html') return;
+    if (location.hash) return;
+    var sec = document.querySelector('main section.section:not([hidden]), main section.tools-section');
+    if (!sec) return;
+    var prev = document.documentElement.style.scrollBehavior;
+    document.documentElement.style.scrollBehavior = 'auto';
+    var bar = document.getElementById('topSticky');
+    var offset = (bar ? bar.offsetHeight : 0) + 8;
+    var y = sec.getBoundingClientRect().top + window.pageYOffset - offset;
+    window.scrollTo(0, Math.max(0, y));
+    document.documentElement.style.scrollBehavior = prev;
+  }
 
-    [].slice.call(document.querySelectorAll('ol.steps, .block ul, .prose ul')).forEach(function (ul) {
-      if (ul.classList.contains('film-facts')) return;
-      var items = [].slice.call(ul.children).filter(function (x) { return x.tagName === 'LI'; });
-      if (items.length <= 4) return;
-      ul.classList.add('is-collapsed');
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'read-more';
-      b.textContent = 'عرض الكل (' + items.length + ')';
-      b.addEventListener('click', function () {
-        ul.classList.toggle('is-collapsed');
-        b.textContent = ul.classList.contains('is-collapsed') ? 'عرض الكل (' + items.length + ')' : 'أقل';
+  /* ---------- تقليل النصوص: العنوان + سطور قليلة + «اقرأ المزيد» ---------- */
+  function setupCompact() {
+    var KEEP = 2;
+    var hosts = [];
+    var own = document.querySelector('main section.section:not([hidden])');
+    if (own) hosts.push(own.querySelector('.wrap') || own);
+    var tools = document.querySelector('section.tools-section');
+    if (tools && !tools.closest('[hidden]')) hosts.push(tools);
+
+    hosts.forEach(function (host) {
+      var kids = [].slice.call(host.children).filter(function (el) {
+        return el.nodeType === 1 && !el.classList.contains('section-head') && !el.classList.contains('tools-title') && !el.classList.contains('tools-intro');
       });
-      ul.parentNode.insertBefore(b, ul.nextSibling);
+      if (kids.length <= KEEP) return;
+
+      var rest = kids.slice(KEEP);
+      var box = document.createElement('div');
+      box.className = 'more-body';
+      rest[0].parentNode.insertBefore(box, rest[0]);
+      rest.forEach(function (el) { box.appendChild(el); });
+
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'read-more more-btn';
+      btn.textContent = 'اقرأ المزيد';
+      btn.addEventListener('click', function () {
+        var open = box.classList.toggle('is-open');
+        btn.classList.toggle('is-open', open);
+        btn.textContent = open ? 'أقل' : 'اقرأ المزيد';
+        if (open) {
+          [].slice.call(box.querySelectorAll('.reveal')).forEach(function (el) { el.classList.add('in'); });
+        }
+      });
+      host.insertBefore(btn, box);
     });
   }
 

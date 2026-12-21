@@ -493,3 +493,10 @@ body.nav-open{overflow:hidden}
 p.is-clamped{display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden}
 .read-more{display:inline-block; margin:6px 0 14px; background:none; border:0; padding:0; color:var(--teal); font-family:var(--font-body); font-size:13px; font-weight:700; cursor:pointer; border-bottom:1px solid rgba(14,124,134,.4)}
 ul.is-collapsed li:nth-child(n+5), ol.is-collapsed li:nth-child(n+5){display:none}
+
+/* «اقرأ المزيد»: إخفاء التفاصيل الطويلة خلف زر واحد */
+.more-body{display:none}
+.more-body.is-open{display:block}
+.more-btn{display:inline-flex; align-items:center; gap:6px; margin:18px 0 6px; background:none; border:0; padding:0; color:var(--teal); font-family:var(--font-body); font-size:14px; font-weight:700; cursor:pointer; border-bottom:1px solid rgba(14,124,134,.4)}
+.more-btn::after{content:'▾'; font-size:11px; line-height:1; transform:translateY(-1px)}
+.more-btn.is-open::after{content:'▴'}
