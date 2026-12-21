@@ -280,12 +280,13 @@
     if (location.hash) setTimeout(function () { apply(location.hash, true); }, 80);
   }
 
-  /* ---------- تقليل النصوص على الموبايل ---------- */
-  function setupReadMore() {
-    if (window.matchMedia('(min-width:821px)').matches) return;
-    var paras = [].slice.call(document.querySelectorAll('.prose p, .block p'));
-    paras.forEach(function (p) {
-      if (p.textContent.trim().length < 320) return;
+  /* ---------- تقليل النصوص في كل الصفحات ---------- */
+  function setupCompact() {
+    var LONG = 150;
+    [].slice.call(document.querySelectorAll('main p, .prose p, .block p')).forEach(function (p) {
+      if (p.closest('footer')) return;
+      if (p.classList.contains('dek')) return;
+      if (p.textContent.trim().length < LONG) return;
       p.classList.add('is-clamped');
       var b = document.createElement('button');
       b.type = 'button';
@@ -297,27 +298,24 @@
       });
       p.parentNode.insertBefore(b, p.nextSibling);
     });
+
+    [].slice.call(document.querySelectorAll('ol.steps, .block ul, .prose ul')).forEach(function (ul) {
+      if (ul.classList.contains('film-facts')) return;
+      var items = [].slice.call(ul.children).filter(function (x) { return x.tagName === 'LI'; });
+      if (items.length <= 4) return;
+      ul.classList.add('is-collapsed');
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'read-more';
+      b.textContent = 'عرض الكل (' + items.length + ')';
+      b.addEventListener('click', function () {
+        ul.classList.toggle('is-collapsed');
+        b.textContent = ul.classList.contains('is-collapsed') ? 'عرض الكل (' + items.length + ')' : 'أقل';
+      });
+      ul.parentNode.insertBefore(b, ul.nextSibling);
+    });
   }
 
-  function hashRedirect() {
-    var map = { '#about': 'about.html', '#elements': 'elements.html', '#program': 'program.html', '#files': 'files.html', '#forms': 'forms.html', '#home': 'index.html' };
-    if (!location.hash) return;
-    var t = map[location.hash];
-    if (!t) return;
-    if (/(index\.html)?$/.test(location.pathname)) location.replace(t);
-  }
-
-  function subpageScroll() {
-    if (/index\.html$/.test(location.pathname) || /\/$/.test(location.pathname)) return;
-    var sec = document.querySelector('section.section');
-    var bar = document.getElementById('topSticky');
-    if (!sec) return;
-    setTimeout(function () {
-      var y = sec.getBoundingClientRect().top + window.pageYOffset - (bar ? bar.offsetHeight : 0) - 10;
-      window.scrollTo(0, Math.max(0, y));
-    }, 120);
-  }
-
-  function boot() { hashRedirect(); subpageScroll(); setupClock(); setupCounter(); setupCalendar(); setupToolsFilter(); setupDrawer(); setupReadMore(); }
+  function boot() { hashRedirect(); subpageScroll(); setupClock(); setupCounter(); setupCalendar(); setupToolsFilter(); setupDrawer(); setupCompact(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
