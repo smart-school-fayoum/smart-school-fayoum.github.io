@@ -235,6 +235,48 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !drawer.hidden) shut(); });
   }
 
-  function boot() { setupClock(); setupCounter(); setupCalendar(); setupToolsFilter(); setupDrawer(); }
+  /* ---------- عرض قسم واحد + التنقل ---------- */
+  function setupRouter() {
+    var ids = ['about', 'elements', 'program', 'files', 'forms'];
+    var sections = ids.map(function (id) { return document.getElementById(id); }).filter(Boolean);
+    var film = document.querySelector('.film');
+    var sticky = document.getElementById('topSticky');
+    var links = [].slice.call(document.querySelectorAll('.nav-drawer nav a, .sticky-nav a'));
+
+    function apply(hash, scroll) {
+      var id = String(hash || '').replace('#', '');
+      var single = ids.indexOf(id) >= 0;
+      sections.forEach(function (sec) { sec.hidden = single && sec.id !== id; });
+      if (film) film.hidden = single;
+      links.forEach(function (a) {
+        a.classList.toggle('is-active', a.getAttribute('href') === '#' + (single ? id : 'home'));
+      });
+      if (scroll) {
+        var y = 0;
+        if (single) {
+          var el = document.getElementById(id);
+          var bar = sticky ? sticky.offsetHeight : 0;
+          if (el) y = el.getBoundingClientRect().top + window.pageYOffset - bar - 10;
+        }
+        try { window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' }); }
+        catch (err) { window.scrollTo(0, Math.max(0, y)); }
+      }
+    }
+
+    function go(hash) {
+      if (location.hash === hash) apply(hash, true);
+      else location.hash = hash;
+    }
+
+    links.forEach(function (a) {
+      var href = a.getAttribute('href') || '';
+      if (href.charAt(0) !== '#') return;
+      a.addEventListener('click', function (e) { e.preventDefault(); go(href); });
+    });
+    window.addEventListener('hashchange', function () { apply(location.hash, true); });
+    apply(location.hash, false);
+  }
+
+  function boot() { setupClock(); setupCounter(); setupCalendar(); setupToolsFilter(); setupDrawer(); setupRouter(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
