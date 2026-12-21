@@ -237,6 +237,7 @@
 
   /* ---------- عرض قسم واحد + التنقل ---------- */
   function setupRouter() {
+    var DEFAULT_ID = 'about';
     var ids = ['about', 'elements', 'program', 'files', 'forms'];
     var sections = ids.map(function (id) { return document.getElementById(id); }).filter(Boolean);
     var film = document.querySelector('.film');
@@ -245,16 +246,17 @@
 
     function apply(hash, scroll) {
       var id = String(hash || '').replace('#', '');
-      var single = ids.indexOf(id) >= 0;
-      sections.forEach(function (sec) { sec.hidden = single && sec.id !== id; });
-      if (film) film.hidden = single;
+      var single = ids.indexOf(id) >= 0 ? id : DEFAULT_ID;
+      sections.forEach(function (sec) { sec.hidden = sec.id !== single; });
+      if (film) film.hidden = false;
       links.forEach(function (a) {
-        a.classList.toggle('is-active', a.getAttribute('href') === '#' + (single ? id : 'home'));
+        var href = a.getAttribute('href');
+        a.classList.toggle('is-active', href === '#' + single || (href === '#home' && single === DEFAULT_ID && !id));
       });
       if (scroll) {
         var y = 0;
-        if (single) {
-          var el = document.getElementById(id);
+        if (id && ids.indexOf(id) >= 0) {
+          var el = document.getElementById(single);
           var bar = sticky ? sticky.offsetHeight : 0;
           if (el) y = el.getBoundingClientRect().top + window.pageYOffset - bar - 10;
         }
@@ -275,7 +277,7 @@
     });
     window.addEventListener('hashchange', function () { apply(location.hash, true); });
     apply(location.hash, false);
-    if (location.hash) setTimeout(function () { apply(location.hash, true); }, 60);
+    if (location.hash) setTimeout(function () { apply(location.hash, true); }, 80);
   }
 
   /* ---------- تقليل النصوص على الموبايل ---------- */
