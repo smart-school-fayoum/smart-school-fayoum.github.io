@@ -277,6 +277,25 @@
     apply(location.hash, false);
   }
 
-  function boot() { setupClock(); setupCounter(); setupCalendar(); setupToolsFilter(); setupDrawer(); setupRouter(); }
+  /* ---------- تقليل النصوص على الموبايل ---------- */
+  function setupReadMore() {
+    if (window.matchMedia('(min-width:821px)').matches) return;
+    var paras = [].slice.call(document.querySelectorAll('.prose p, .block p'));
+    paras.forEach(function (p) {
+      if (p.textContent.trim().length < 320) return;
+      p.classList.add('is-clamped');
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'read-more';
+      b.textContent = 'اقرأ المزيد';
+      b.addEventListener('click', function () {
+        p.classList.toggle('is-clamped');
+        b.textContent = p.classList.contains('is-clamped') ? 'اقرأ المزيد' : 'أقل';
+      });
+      p.parentNode.insertBefore(b, p.nextSibling);
+    });
+  }
+
+  function boot() { setupClock(); setupCounter(); setupCalendar(); setupToolsFilter(); setupDrawer(); setupRouter(); setupReadMore(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
