@@ -299,6 +299,14 @@
     });
   }
 
-  function boot() { setupClock(); setupCounter(); setupCalendar(); setupToolsFilter(); setupDrawer(); setupRouter(); setupReadMore(); }
+  function hashRedirect() {
+    var map = { '#about': 'about.html', '#elements': 'elements.html', '#program': 'program.html', '#files': 'files.html', '#forms': 'forms.html', '#home': 'index.html' };
+    if (!location.hash) return;
+    var t = map[location.hash];
+    if (!t) return;
+    if (/(index\.html)?$/.test(location.pathname)) location.replace(t);
+  }
+
+  function boot() { hashRedirect(); setupClock(); setupCounter(); setupCalendar(); setupToolsFilter(); setupDrawer(); setupReadMore(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
